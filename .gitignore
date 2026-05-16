@@ -1,0 +1,7 @@
+.env
+node_modules
+dist
+images
+
+src/generated/prisma
+prisma/migrations

@@ -1,0 +1,48 @@
+{
+  "name": "proyecto-interfaces-backend",
+  "version": "1.0.0",
+  "description": "Backend para el proyecto EcoTours",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js",
+    "docker-up": "docker-compose up -d",
+    "docker-down": "docker-compose down",
+    "prisma:generate": "npx prisma generate",
+    "prisma:migrate": "npx prisma migrate dev",
+    "prisma:reset": "npx prisma migrate reset",
+    "prisma:deploy": "npx prisma migrate deploy",
+    "seed": "node seeds/a.seed.js",
+    "test": "vitest"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iJenders/proyecto-interfaces-backend.git"
+  },
+  "author": "IUJO",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/iJenders/proyecto-interfaces-backend/issues"
+  },
+  "homepage": "https://github.com/iJenders/proyecto-interfaces-backend#readme",
+  "dependencies": {
+    "@prisma/client": "^6.16.2",
+    "colors": "^1.4.0",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.2",
+    "express": "^5.1.0",
+    "express-fileupload": "^1.5.2",
+    "file-type": "^21.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^4.1.11"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10",
+    "prisma": "^6.16.2",
+    "supertest": "^7.1.4",
+    "vitest": "^4.0.13"
+  },
+  "type": "module"
+}

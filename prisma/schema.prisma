@@ -1,0 +1,478 @@
+datasource db {
+  url      = env("DATABASE_URL")
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+/**
+ * User, Auth and Employee module
+ */
+
+model User {
+  user_id       Int    @id @default(autoincrement())
+  email         String @unique
+  password      String
+  password_salt String
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  employee  Employee?
+  client    Client?
+  user_role UserRole[]
+}
+
+model UserRole {
+  user_id Int
+  role_id Int
+
+  user User @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  role Role @relation(fields: [role_id], references: [role_id])
+
+  @@id([user_id, role_id])
+}
+
+model Role {
+  role_id          Int    @id @default(autoincrement())
+  role_name        String
+  role_description String @default("")
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  user_role       UserRole[]
+  role_permission RolePermission[]
+}
+
+model RolePermission {
+  role_id       Int
+  permission_id Int
+
+  role       Role       @relation(fields: [role_id], references: [role_id])
+  permission Permission @relation(fields: [permission_id], references: [permission_id])
+
+  @@id([role_id, permission_id])
+}
+
+model Permission {
+  permission_id          Int     @id @default(autoincrement())
+  permission_name        String  @unique
+  permission_description String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  RolePermission RolePermission[]
+}
+
+/**
+ * Employees module
+ */
+
+model Employee {
+  employee_id                Int    @id @default(autoincrement())
+  user_id                    Int?   @unique
+  employee_names             String
+  employee_lastnames         String
+  employee_email             String
+  employee_identity_document String
+  employee_address           String
+  employee_phone             String
+  employee_mobile            String
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  user User? @relation(fields: [user_id], references: [user_id])
+}
+
+/**
+ * Clients and CRM module
+ */
+
+model Client {
+  client_id                Int    @id @default(autoincrement())
+  user_id                  Int?   @unique
+  client_names             String
+  client_lastnames         String
+  client_email             String
+  client_identity_document String
+  client_address           String
+  client_phone             String
+  client_mobile            String
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  user User? @relation(fields: [user_id], references: [user_id])
+
+  reservation_list ReservationList[]
+}
+
+/**
+ * Client reservations module
+ */
+
+model Reservation {
+  reservation_id      Int      @id @default(autoincrement())
+  service_option_id   Int
+  reservation_list_id Int
+  start_date          DateTime
+  end_date            DateTime
+  reserved_units      Int
+  reservation_price   Decimal
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  service_option   ServiceOption   @relation(fields: [service_option_id], references: [service_option_id])
+  reservation_list ReservationList @relation(fields: [reservation_list_id], references: [reservation_list_id])
+  agencyBooking    AgencyBooking?
+}
+
+enum ReservationListStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model ReservationList {
+  reservation_list_id Int                   @id @default(autoincrement())
+  client_id           Int
+  status              ReservationListStatus @default(PENDING)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  Client Client @relation(fields: [client_id], references: [client_id])
+
+  reservation              Reservation[]
+  reservation_payment      ReservationPayment[]
+  reservation_credit_plain ReservationCreditPlain[]
+}
+
+model ReservationPayment {
+  reservation_payment_id        Int      @id @default(autoincrement())
+  reservation_list_id           Int
+  reservation_payment_mount     Decimal
+  reservation_payment_date      DateTime
+  reservation_payment_status    String
+  reservation_payment_reference String
+  payment_method_id             Int
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  reservation_list ReservationList @relation(fields: [reservation_list_id], references: [reservation_list_id])
+  payment_method   PaymentMethod   @relation(fields: [payment_method_id], references: [payment_method_id])
+}
+
+model ReservationCreditPlain {
+  credit_plain_id     Int      @id @default(autoincrement())
+  reservation_list_id Int
+  credit_mount        Decimal
+  interest_rate       Decimal
+  credit_deadline     DateTime
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  reservation_list ReservationList @relation(fields: [reservation_list_id], references: [reservation_list_id])
+
+  reservation_credit_installment ReservationCreditInstallment[]
+}
+
+model ReservationCreditInstallment {
+  credit_installment_id       Int      @id @default(autoincrement())
+  credit_installment_mount    Decimal
+  credit_installment_interest Decimal
+  credit_installment_deadline DateTime
+  credit_plain_id             Int
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  reservation_credit_plain   ReservationCreditPlain     @relation(fields: [credit_plain_id], references: [credit_plain_id])
+  reservation_credit_payment ReservationCreditPayment[]
+}
+
+model ReservationCreditPayment {
+  credit_payment_id     Int      @id @default(autoincrement())
+  credit_installment_id Int
+  credit_payment_mount  Decimal
+  credit_payment_date   DateTime
+  credit_payment_status String
+  payment_method_id     Int
+  reference             String
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  reservation_credit_installment ReservationCreditInstallment @relation(fields: [credit_installment_id], references: [credit_installment_id])
+  payment_method                 PaymentMethod                @relation(fields: [payment_method_id], references: [payment_method_id])
+}
+
+/**
+ * Payment methods and financial module
+ */
+
+model PaymentMethod {
+  payment_method_id      Int    @id @default(autoincrement())
+  payment_method_name    String
+  payment_method_details String
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  reservation_credit_payment ReservationCreditPayment[]
+  reservation_payment        ReservationPayment[]
+}
+
+/**
+ * Services and packages module
+ */
+
+model TouristPackage {
+  tourist_package_id          Int     @id @default(autoincrement())
+  tourist_package_name        String
+  tourist_package_description String?
+  tourist_package_policy      String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  tourist_package_images   TouristPackageImage[]
+  tourist_package_services TouristPackageService[]
+}
+
+model TouristPackageImage {
+  tourist_package_image_id String @id @default(uuid())
+  image_path               String
+  tourist_package_id       Int
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  tourist_package TouristPackage @relation(fields: [tourist_package_id], references: [tourist_package_id])
+}
+
+model TouristPackageService {
+  tourist_package_service_id Int @id @default(autoincrement())
+  tourist_package_id         Int
+  service_id                 Int
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  tourist_package TouristPackage @relation(fields: [tourist_package_id], references: [tourist_package_id])
+  service         Service        @relation(fields: [service_id], references: [service_id])
+}
+
+model Service {
+  service_id                Int     @id @default(autoincrement())
+  service_name              String
+  service_description       String?
+  service_classification_id Int
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  service_classification ServiceClassification @relation(fields: [service_classification_id], references: [service_classification_id])
+
+  service_option          ServiceOption[]
+  tourist_package_service TouristPackageService[]
+}
+
+model ServiceClassification {
+  service_classification_id          Int     @id @default(autoincrement())
+  service_classification_name        String
+  service_classification_description String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  service Service[]
+}
+
+model ServiceOption {
+  service_option_id          Int     @id @default(autoincrement())
+  service_option_name        String
+  service_option_description String?
+  service_policy             String?
+  service_id                 Int
+  provider_id                Int
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  service  Service  @relation(fields: [service_id], references: [service_id])
+  provider Provider @relation(fields: [provider_id], references: [provider_id])
+
+  reservation                    Reservation[]
+  service_option_sell_price      ServiceOptionSellPrice[]
+  service_option_attribute_value ServiceOptionAttributeValue[]
+  agency_booking                 AgencyBooking[]
+}
+
+model ServiceOptionSellPrice {
+  service_option_sell_price_id Int      @id @default(autoincrement())
+  sell_price                   Decimal
+  validity_date                DateTime
+  service_option_id            Int
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  ServiceOption ServiceOption @relation(fields: [service_option_id], references: [service_option_id])
+}
+
+model ServiceOptionAttribute {
+  attribute_id          Int     @id @default(autoincrement())
+  attribute_name        String
+  attribute_description String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  ServiceOptionAttributeValue ServiceOptionAttributeValue[]
+}
+
+model ServiceOptionAttributeValue {
+  attribute_value_id Int    @id @default(autoincrement())
+  attribute_id       Int
+  service_option_id  Int
+  attribute_value    String
+
+  ServiceOptionAttribute ServiceOptionAttribute @relation(fields: [attribute_id], references: [attribute_id])
+  ServiceOption          ServiceOption          @relation(fields: [service_option_id], references: [service_option_id])
+}
+
+/**
+ * Providers module
+ */
+
+model Provider {
+  provider_id                Int     @id @default(autoincrement())
+  provider_name              String
+  provider_description       String?
+  provider_identity_document String
+  provider_address           String
+  provider_phone             String?
+  provider_mobile            String?
+  provider_email             String
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  service_option ServiceOption[]
+}
+
+/**
+ * Agency booking module
+ */
+
+model AgencyBooking {
+  agency_booking_id    Int      @id @default(autoincrement())
+  service_option_id    Int
+  reservation_id       Int?     @unique
+  start_date           DateTime
+  end_date             DateTime
+  reserved_units       Int
+  agency_booking_price Decimal
+  reservation_deadline DateTime
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  service_option         ServiceOption          @relation(fields: [service_option_id], references: [service_option_id])
+  reservation            Reservation?           @relation(fields: [reservation_id], references: [reservation_id])
+  booking_credit_plain   BookingCreditPlain[]
+  agency_booking_payment AgencyBookingPayment[]
+}
+
+model BookingCreditPlain {
+  booking_credit_plain_id Int      @id @default(autoincrement())
+  agency_booking_id       Int
+  credit_mount            Decimal
+  interest_rate           Decimal
+  credit_deadline         DateTime
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  agency_booking             AgencyBooking              @relation(fields: [agency_booking_id], references: [agency_booking_id])
+  booking_credit_installment BookingCreditInstallment[]
+}
+
+model BookingCreditInstallment {
+  booking_credit_installment_id Int      @id @default(autoincrement())
+  booking_credit_plain_id       Int
+  credit_installment_mount      Decimal
+  credit_installment_interest   Decimal
+  credit_installment_deadline   DateTime
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  booking_credit_plain   BookingCreditPlain     @relation(fields: [booking_credit_plain_id], references: [booking_credit_plain_id])
+  booking_credit_payment BookingCreditPayment[]
+}
+
+model BookingCreditPayment {
+  booking_credit_payment_id     Int      @id @default(autoincrement())
+  booking_credit_installment_id Int
+  credit_payment_mount          Decimal
+  credit_payment_date           DateTime
+  credit_payment_status         String
+  reference                     String
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  booking_credit_installment BookingCreditInstallment @relation(fields: [booking_credit_installment_id], references: [booking_credit_installment_id])
+}
+
+model AgencyBookingPayment {
+  agency_booking_payment_id Int      @id @default(autoincrement())
+  agency_booking_id         Int
+  payment_mount             Decimal
+  payment_date              DateTime
+  payment_status            String
+  reference                 String
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  agency_booking AgencyBooking @relation(fields: [agency_booking_id], references: [agency_booking_id])
+}
